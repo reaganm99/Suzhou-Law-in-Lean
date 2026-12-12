@@ -3,6 +3,7 @@ import Suzhou.«苏州市制定地方性法规条例»
 import Suzhou.«苏州市生活垃圾分类管理条例»
 import Suzhou.«苏州市出租房屋居住安全管理条例»
 import Suzhou.«苏州市献血条例»
+import Suzhou.«苏州市供水条例»
 
 /-! 直接运行逐条文件中的规则，避免只测试独立实现。 -/
 namespace Suzhou.Checks
@@ -63,4 +64,33 @@ def lifelong (amount : Nat) :=
 #guard lifelong 799 == some false
 #guard lifelong 800 == some true
 
+/-! 《苏州市供水条例》第二十四条第一款第三项、第四项
+
+只比较两项的管径条件，假定没有适用的特别规定。
+每项最后一个数值是中心线每侧的保护宽度，前面的数值才是管径条件。
+-/
+namespace Pipe
+
+def limits (i : Nat) : List Bound :=
+  («苏州市供水条例».art24.rules[i]?.map (·.limits)).getD []
+
+#guard limits 3 == [⟨"一百毫米以上", .ge, 100, 1, "毫米"⟩,
+  ⟨"不足五百毫米", .lt, 500, 1, "毫米"⟩, ⟨"一米", .eq, 1, 1, "米"⟩]
+#guard limits 4 == [⟨"一百毫米以下", .le, 100, 1, "毫米"⟩,
+  ⟨"五百毫米", .eq, 500, 1, "毫米"⟩]
+
+def testBound (i j n d : Nat) : Option Bool :=
+  (limits i)[j]?.bind (·.check n d "毫米")
+
+/-- 管径为 n/d 毫米。两项的管径条件同时成立，当且仅当管径为 100 毫米。 -/
+theorem unique_overlap (n d : Nat) (hd : 0 < d) :
+    (testBound 3 0 n d = some true ∧ testBound 3 1 n d = some true ∧
+     testBound 4 0 n d = some true) ↔ n = 100 * d := by
+  change ((Bound.mk "一百毫米以上" .ge 100 1 "毫米").check n d "毫米" = some true ∧
+    (Bound.mk "不足五百毫米" .lt 500 1 "毫米").check n d "毫米" = some true ∧
+    (Bound.mk "一百毫米以下" .le 100 1 "毫米").check n d "毫米" = some true) ↔ _
+  simp [Bound.check, Nat.ne_of_gt hd]
+  <;> omega
+
+end Pipe
 end Suzhou.Checks
