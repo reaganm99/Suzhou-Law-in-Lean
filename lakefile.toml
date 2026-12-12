@@ -1,0 +1,6 @@
+name = "suzhou"
+version = "0.1.0"
+defaultTargets = ["Suzhou"]
+
+[[lean_lib]]
+name = "Suzhou"
